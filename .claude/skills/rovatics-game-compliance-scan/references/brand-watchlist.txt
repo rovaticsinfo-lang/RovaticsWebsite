@@ -1,0 +1,72 @@
+# Names that must not appear in a game without permission. One per line.
+# Matching ignores case; a leading "=" makes it case-sensitive (for words that are also ordinary words).
+# Add every new real name a review finds, so the next game is checked for it too.
+# --- fuel, banks, telecom, transport (India)
+Indian Oil
+IndianOil
+Hindustan Petroleum
+Bharat Petroleum
+Reliance
+=Shell
+State Bank
+HDFC
+ICICI
+Airtel
+=Jio
+Vodafone
+KSRTC
+TSRTC
+APSRTC
+IRCTC
+# --- vehicle makers
+Volvo
+Scania
+Mercedes
+BharatBenz
+Ashok Leyland
+=Tata
+Mahindra
+Maruti
+Suzuki
+Hyundai
+Toyota
+Honda
+Yamaha
+=Bajaj
+Royal Enfield
+# --- food, retail, consumer
+Paradise Biryani
+Karachi Bakery
+Haldiram
+=Paragon
+=Amul
+Coca-Cola
+Pepsi
+McDonald
+KFC
+Domino's
+Starbucks
+Nike
+Adidas
+=Puma
+Samsung
+=Apple
+IKEA
+# --- games, films, characters
+=GTA
+Grand Theft Auto
+Pokemon
+Super Mario
+Minecraft
+Roblox
+Disney
+Marvel
+=LEGO
+Barbie
+Candy Crush
+Subway Surfers
+# --- government campaigns and marks
+Incredible India
+Incredible Telangana
+Swachh Bharat
+Digital India
