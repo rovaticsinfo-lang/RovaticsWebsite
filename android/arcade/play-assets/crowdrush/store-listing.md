@@ -33,7 +33,7 @@ Add friends with a short code, beat their scores and join weekly leagues. Only a
 Collect awards for perfect runs, big crowds, boss kills and more, and earn coins for each.
 
 FAIR ADS
-A short ad only after some wins, never after you lose. Watch an ad only if you want a free revive or double coins. Remove the full-screen ads for good with one small purchase.
+A short ad only now and then: after some wins, or after two defeats in a row on the same level. Watch an ad only if you want a free revive or double coins. Remove the full-screen ads for good with one small purchase.
 
 Devil Chase: Crowd Run is for players aged 13 and over. Made by Rovatics.
 
