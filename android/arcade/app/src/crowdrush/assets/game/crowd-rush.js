@@ -1017,18 +1017,20 @@ function finish(win) {
 /* ---------- lifeline: after the crowd is lost, coins buy people (1 coin = 1 person) and the run goes on from the same spot ---------- */
 /* Every revive in a run costs more coins per person than the one before: 1, 2, 3 ... (watching an ad stays free) */
 const lifeRate = () => 1 + (G.lifelines | 0);
+const LIFE_MIN_COINS = 500;                                   // a paid revive never costs less than this (watching an ad stays free)
+const lifeMin = () => Math.ceil(LIFE_MIN_COINS / lifeRate());   // fewest people that can be bought (= 500 coins)
 const lifeMax = () => Math.min(Math.floor(save.coins / lifeRate()), 999);
 function refreshLife() {
-  const mx = lifeMax(); G.lifeN = mx < 1 ? 0 : clamp(G.lifeN | 0, 1, mx);
-  $('lifeN').textContent = '👥 ' + G.lifeN;
-  $('lifeBuy').disabled = G.lifeN < 1;
+  const mn = lifeMin(), mx = lifeMax(), can = mx >= mn; G.lifeN = can ? clamp(G.lifeN | 0, mn, mx) : 0;
+  $('lifeN').textContent = '👥 ' + (can ? G.lifeN : mn);
+  $('lifeBuy').disabled = !can;
   const rate = lifeRate();
-  $('lifeBuy').textContent = G.lifeN < 1 ? 'NOT ENOUGH COINS' : 'REVIVE · ' + G.lifeN * rate + ' 🪙';
-  $('lifeNote').textContent = rate === 1 ? '1 coin = 1 person. Spend coins to rejoin the run right where your crowd was lost.' : 'Every revive costs more: now ' + rate + ' coins for each person. Watching an ad is free.';
-  $('lifeA').textContent = '10'; $('lifeB').textContent = '50'; $('lifeC').textContent = 'MAX ' + mx;
+  $('lifeBuy').textContent = !can ? 'NEED ' + LIFE_MIN_COINS + ' 🪙 TO REVIVE' : 'REVIVE · ' + G.lifeN * rate + ' 🪙';
+  $('lifeNote').textContent = (rate === 1 ? '1 coin = 1 person.' : 'Every revive costs more: now ' + rate + ' coins for each person.') + ' A revive costs at least ' + LIFE_MIN_COINS + ' coins. Watching an ad is free.';
+  $('lifeA').textContent = LIFE_MIN_COINS + ' 🪙'; $('lifeB').textContent = LIFE_MIN_COINS * 2 + ' 🪙'; $('lifeC').textContent = 'MAX ' + Math.max(mx * rate, 0);
 }
 function setLife(n) { G.lifeN = n; refreshLife(); Snd.sfx.click(); }
-function stepLife(d) { const mx = lifeMax(), st = mx >= 60 ? 5 : 1; setLife(clamp((G.lifeN | 0) + d * st, mx ? 1 : 0, mx)); }
+function stepLife(d) { const mn = lifeMin(), mx = lifeMax(), st = mx >= 60 ? 5 : 1; if (mx < mn) return; setLife(clamp((G.lifeN | 0) + d * st, mn, mx)); }
 function buyLifeline() {
   const n = G.lifeN | 0, cost = n * lifeRate(); if (n < 1 || cost > save.coins || G.state !== 'result' || G.win) return;
   save.coins -= cost; persist();
@@ -1092,18 +1094,18 @@ $('dblAd').addEventListener('click', async () => {
   } else { delete save.pendingAd; persist(); b.classList.add('hide'); showTip('Watch the whole ad to double your coins'); }
 });
 /* An interstitial plays by itself only after a WIN (every 4th, with a time gap, never for a "remove ads" owner, never right after a defeat),
-   and NEXT LEVEL and HOME wait until it is over; if no ad can be shown they open at once. A defeat is never followed by an ad. */
+   and NEXT LEVEL and HOME wait until it is over; if no ad can be shown they open at once. The 2nd defeat in a row on the same level also plays one (see dh-ads.js defeatAd). */
 function lockForAd(on, win) {
   G.adLock = on;
   for (const id of ['nextBtn', 'resHomeBtn', 'lifeBuy', 'lifeAd', 'dblAd']) $(id).disabled = on;
   if (!on) refreshLife();
   $('adNote').classList.toggle('hide', !on);
-  $('adNote').textContent = '📺 A short ad, then the next level opens. (Remove ads in the shop.)';
+  $('adNote').textContent = win ? '📺 A short ad, then the next level opens. (Remove ads in the shop.)' : '📺 A short ad, then you can try again. (Remove ads in the shop.)';
 }
 /* Returns true when an ad is going to play (the buttons are locked and the ad offers appear after it, so two ad requests never overlap). */
 function levelAd(win, lvl, reward) {
-  if (!win) { Ads.noteLoss(); return false; }
-  const start = Ads.winAd();
+  if (!win) Ads.noteLoss(lvl.n);
+  const start = win ? Ads.winAd() : Ads.defeatAd(lvl.n);
   if (!start) return false;
   lockForAd(true, win);
   setTimeout(() => {   // let the result be seen first
@@ -1134,7 +1136,7 @@ function showResult() {
   $('stars').style.display = win ? '' : 'none';
   $('nextBtn').textContent = win ? 'NEXT LEVEL' : 'TRY AGAIN';
   G.nextLevel = win ? Math.min(lvl.n + 1, save.level) : lvl.n;
-  $('lifeBox').style.display = win ? 'none' : ''; if (!win) { G.lifeN = G.lifeN || 10; refreshLife(); }
+  $('lifeBox').style.display = win ? 'none' : ''; if (!win) { G.lifeN = G.lifeN || lifeMin(); refreshLife(); }
   G.lastReward = reward; lockForAd(false, win); if (!levelAd(win, lvl, reward)) offerAds(win, lvl, reward);
   Social.runFinished({ win, level: lvl.n, score: G.score, crowd: P.count, stars, lifelines: G.lifelines, parts: { ...G.parts }, coinsRun: G.coinsRun, guns: G.guns, bombs: G.bombs, seconds: G.runT });
   setState('result'); if (win) Snd.sfx.great();
@@ -1429,7 +1431,7 @@ $('lvPrev').addEventListener('click', () => stepLevel(-1)); $('lvNext').addEvent
 $('lvH').addEventListener('click', openLevels); $('lvClose').addEventListener('click', () => { Snd.sfx.click(); layer('levels', false); });
 $('lvGrid').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) pickLevel(+b.dataset.n); });
 $('lifeMinus').addEventListener('click', () => stepLife(-1)); $('lifePlus').addEventListener('click', () => stepLife(1));
-$('lifeA').addEventListener('click', () => setLife(Math.min(10, lifeMax()))); $('lifeB').addEventListener('click', () => setLife(Math.min(50, lifeMax()))); $('lifeC').addEventListener('click', () => setLife(lifeMax()));
+$('lifeA').addEventListener('click', () => { if (lifeMax() >= lifeMin()) setLife(lifeMin()); }); $('lifeB').addEventListener('click', () => { if (lifeMax() >= lifeMin()) setLife(Math.min(lifeMin() * 2, lifeMax())); }); $('lifeC').addEventListener('click', () => { if (lifeMax() >= lifeMin()) setLife(lifeMax()); });
 $('lifeBuy').addEventListener('click', buyLifeline);
 $('avBtn').addEventListener('click', openWardrobe); $('wdClose').addEventListener('click', closeWardrobe); $('wdKeep').addEventListener('click', keepCurrent);
 $('roadPrev').addEventListener('click', () => stepRoad(-1)); $('roadNext').addEventListener('click', () => stepRoad(1));

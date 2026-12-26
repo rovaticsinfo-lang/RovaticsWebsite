@@ -1,7 +1,7 @@
 /* Devil Hunters: advertisements (Google). Two kinds, both only at calm moments and never during a run:
      - rewarded: the player CHOOSES to watch an ad and gets something (a free revive after a loss, double coins after a win). This is the main kind.
      - interstitial: a full-screen ad after a WIN only, every 4th win, at least 2.5 minutes after the last one, never right after a defeat,
-       never for a player who bought "remove ads", and never defeats (a lost run is never followed by an ad the player did not ask for).
+       never for a player who bought "remove ads". The one ad after a defeat: the 2nd defeat in a row on the same level (and every 2nd after) plays one on the result screen.
    Age (dh-age.js): under 18 only ever sees basic (non-personalised) ads, under 13 also gets the child-directed treatment; only adults are asked.
    Where the ads come from:
      - website:      Google AdSense for Games (H5 Games Ads, adBreak) with the publisher id in dh-config.js. Needs the site to be approved in AdSense.
@@ -24,7 +24,7 @@ let adFree = false;                    // set by the store when "remove ads" is 
 const chosen = () => (Age.isMinor() ? 'n' : Age.band() ? st.c : null);   // nobody sees ads before the age question has been answered once
 let webLoaded = false, webReady = false, askedThisSession = false;
 
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return { c: s && (s.c === 'p' || s.c === 'n') ? s.c : null, wins: (s && s.wins | 0) || 0, last: (s && +s.last) || 0, lost: !!(s && s.lost) }; } catch (e) { return { c: null, wins: 0, last: 0, lost: false }; } }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return { c: s && (s.c === 'p' || s.c === 'n') ? s.c : null, wins: (s && s.wins | 0) || 0, last: (s && +s.last) || 0, lost: !!(s && s.lost), dl: (s && s.dl | 0) || 0, dn: (s && s.dn | 0) || 0 }; } catch (e) { return { c: null, wins: 0, last: 0, lost: false, dl: 0, dn: 0 }; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* private mode */ } }
 
 const bridge = () => { const b = window.RovaticsAds; return b && typeof b.show === 'function' ? b : null; };
@@ -118,7 +118,7 @@ function interstitial(done) {
  *  Returns a function that starts the ad and gives a Promise that resolves when it is over (or at once when it could not be shown), or null when no ad is due now. */
 export function winAd() {
   st.wins++;
-  const afterLoss = st.lost; st.lost = false; save();
+  const afterLoss = st.lost; st.lost = false; st.dl = 0; st.dn = 0; save();
   const every = CFG.adEveryLevels ?? 4, gap = (CFG.minGapSec ?? 150) * 1000;
   const due = possible() && !adFree && chosen() && !afterLoss && st.wins % every === 0 && Date.now() - st.last >= gap;
   if (!due) return null;
@@ -126,9 +126,17 @@ export function winAd() {
   return () => new Promise(res => interstitial(res));
 }
 /** Called when a run is LOST. A defeat never starts an ad by itself; this only remembers it, so the next win is not followed by one. */
-export function noteLoss() { st.lost = true; save(); }
-/** Kept so older callers keep working: there is no ad after a defeat any more. */
-export function defeatAd() { return null; }
+export function noteLoss(level) { st.lost = true; const l = level | 0; st.dn = l && st.dl === l ? st.dn + 1 : 1; st.dl = l; save(); }
+/** Called right after noteLoss. The 2nd defeat in a row on the same level (and every 2nd after that) plays an ad on the result screen, so a player who is
+ *  stuck gets one short ad instead of being nagged on every try. Never for a "remove ads" owner, a child, or before the ad question was answered, and
+ *  never closer than CFG.defeatGapSec (60 s) to the last interstitial. Returns a starter function like winAd(), or null. */
+export function defeatAd(level) {
+  const gap = (CFG.defeatGapSec ?? 60) * 1000;
+  const due = possible() && !adFree && chosen() && st.dl === (level | 0) && st.dn >= 2 && st.dn % 2 === 0 && Date.now() - st.last >= gap;
+  if (!due) return null;
+  st.last = Date.now(); save();
+  return () => new Promise(res => interstitial(res));
+}
 /** How many more wins until the next ad chance (for a hint on the result screen), or -1 when there are no interstitials. */
 export function winsToAd() { if (!possible() || !chosen() || adFree) return -1; const every = CFG.adEveryLevels ?? 4; return every - (st.wins % every); }
 

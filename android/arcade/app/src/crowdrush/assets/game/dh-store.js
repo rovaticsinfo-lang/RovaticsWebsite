@@ -99,6 +99,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export function render(box, onClose, note) {
   while (box.firstChild) box.removeChild(box.firstChild);
   const msg = el('div', 'srLine dim', note || 'Payments are handled by Google Play. You never need an account with us.');
+  box.append(msg);   // the message sits at the top, where it is always in view (the list may need scrolling)
   for (const [sku, p] of Object.entries(PRODUCTS)) {
     const row = el('div', 'storeRow');
     const info = el('div', 'storeInfo'); info.append(el('b', '', p.title), el('small', 'dim', p.note));
@@ -109,11 +110,11 @@ export function render(box, onClose, note) {
       b.disabled = true; msg.textContent = 'Opening Google Play…';
       const r = await buy(sku);
       const text = r.status === 'purchased' ? 'Thank you! ' + (p.once ? 'Ads are removed.' : p.coins + ' coins added.') : r.status === 'cancelled' ? 'Purchase cancelled. You were not charged.' : r.status === 'already' ? 'You already own this.' : 'The purchase did not go through. If you were charged, tap RESTORE PURCHASES.';
-      render(box, onClose, text);
+      render(box, onClose, text); try { hooks.toast(text); } catch (e) { /* no toast */ }
     });
     row.append(info, b); box.append(row);
   }
   const rb = el('button', 'btn ghost small', 'RESTORE PURCHASES'); rb.type = 'button'; rb.id = 'storeRestore';
   rb.addEventListener('click', async () => { rb.disabled = true; const got = await restore(true); render(box, onClose, got ? 'Purchases restored.' : 'Nothing new to restore.'); });
-  box.append(msg, rb);
+  box.append(rb);
 }

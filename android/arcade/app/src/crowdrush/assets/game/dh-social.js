@@ -271,10 +271,28 @@ let challengeLevel = null;
 let frTok = 0;                        // the newest drawing of the friends panel wins when several overlap
 let addMode = 'name';                 // name | code
 let freshPid = null, freshWait = null;   // a friend just made / a request just sent: drawn with a little flourish
-export async function openFriends(level) {
-  challengeLevel = level || null;
-  open('friends'); await renderFriends(true);
+export async function openFriends(level) {
+  challengeLevel = level || null;
+  open('friends'); await renderFriends(true);
+}
+
+/* While the Friends panel is open (and when the app comes back to the front) look for news every 10 s: a friend accepted, a request or a challenge came in.
+   Nothing is redrawn while the player is typing or has picked somebody, so a refresh never eats what they are doing. */
+let friendList = [];
+const friendsOpen = () => { const e = $('friends'); return !!e && !e.classList.contains('hide'); };
+async function frRefresh() {
+  if (!prof || !friendsOpen() || document.hidden) return;
+  const busy = document.activeElement && document.activeElement.closest && document.activeElement.closest('#frBody') && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+  const before = JSON.stringify([me && me.friendRequests, me && me.friendAccepted, incoming.length, friendList.length]);
+  await syncMe();
+  const f = await api('GET', '/api/dh/friends');
+  if (f.ok && Array.isArray(f.data.friends)) friendList = f.data.friends;
+  const after = JSON.stringify([me && me.friendRequests, me && me.friendAccepted, incoming.length, friendList.length]);
+  if (after !== before && friendsOpen() && !busy) renderFriends();
 }
+setInterval(frRefresh, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && prof) { syncMe(); if (friendsOpen()) frRefresh(); } });
+
 
 /* your own code: short, big, and one tap to copy */
 function codeCard(box) {
@@ -318,6 +336,8 @@ function nameFinder() {
     results.forEach((r, i) => list.append(h('button', { type: 'button', class: 'sgRow' + (i === cur ? ' on' : ''), role: 'option', 'aria-selected': i === cur ? 'true' : 'false', style: 'animation-delay:' + i * 40 + 'ms', onclick: () => pick(r) },
       avatar(r.name), h('span', { class: 'sgName' }, h('b', {}, h('mark', { text: r.name.slice(0, q.length) }), r.name.slice(q.length)), h('small', { text: stat(r) })),
       { friend: h('span', { class: 'tag' }, 'FRIENDS ✓'), sent: h('span', { class: 'tag' }, 'ASKED ✓'), received: h('span', { class: 'tag hot' }, 'ASKED YOU'), none: h('span', { class: 'tag go' }, 'SELECT') }[r.state])));
+    /* with the keyboard open there is little room: bring the matches into view */
+    if (results.length) requestAnimationFrame(() => { try { list.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* old web view */ } });
   };
   const run = async q => {
     const mine = ++seq;
@@ -351,6 +371,7 @@ function nameFinder() {
   };
   const clearPick = () => { picked = null; card.classList.add('hide'); input.value = ''; hint.textContent = HINT; input.focus(); };
   const pick = r => {
+    requestAnimationFrame(() => requestAnimationFrame(() => { try { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* old web view */ } }));   // the chosen hunter's card and the ask button stay in view above the keyboard
     ctx.click(); picked = r; input.value = r.name; clear(list); results = []; hint.textContent = '';
     clear(card).classList.remove('hide'); card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
     const act = r.state === 'friend' ? btn('YOU ARE FRIENDS ✓', () => {}, 'btn alt', { disabled: true })
@@ -481,6 +502,7 @@ async function renderFriends(fresh) {
       btn('⚔ LV ' + lvl, async () => {
         const r = await api('POST', '/api/dh/challenges', { pid: f.pid, level: lvl });
         msg.textContent = r.ok ? 'Sent! ' + f.name + ' must beat ' + fmt(r.data.target) + '.' : r.error;
+        try { msg.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
         if (r.ok) { toastAll(grant(r.data.newAchievements)); syncMe(); }
       }, 'chipbtn'),
       btn('🏁', () => startLeagueWith(f.pid), 'chipbtn', { title: 'Start a league with ' + f.name, 'aria-label': 'Start a league with ' + f.name }), rm);
@@ -812,12 +834,12 @@ function renderSignup(box) {
   const name = h('input', { type: 'text', maxlength: '14', value: randomName(), autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Hunter name' });
   const agree = h('input', { type: 'checkbox', id: 'agreeBox' });
   const msg = h('div', { class: 'srLine dim' });
-  box.append(h('h3', { text: 'CREATE YOUR HUNTER PROFILE' }),
+  box.append(...[h('h3', { text: 'CREATE YOUR HUNTER PROFILE' }),
     h('p', { class: 'dim', text: 'Compete on the leaderboard, add friends and send challenges. No e-mail or password: just a nickname. Do not use your real name.' }),
     inviteCode ? h('div', { class: 'srLine good', text: 'You were invited with the code ' + inviteCode.slice(0, 3) + '-' + inviteCode.slice(3) + '. Make a profile, then add your friend.' }) : null,
     Age.band() === 'teen' ? h('p', { class: 'dim', text: 'Because you are under 18, public leagues are switched off for you. You can still play friends and your own friends-only leagues.' }) : null,
     h('label', { class: 'frLabel' }, 'Hunter name (3 to 14 letters or numbers)'), name,
-    h('label', { class: 'agree' }, agree, ' I am 13 or older and I agree to the ', h('a', { href: 'devilhunters-legal.html#privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy & Terms'), '.'),
+    h('label', { class: 'agree' }, agree, h('span', {}, 'I am 13 or older and I agree to the ', h('a', { href: 'devilhunters-legal.html#privacy', target: '_blank', rel: 'noopener' }, 'Privacy Policy & Terms'), '.')),
     msg,
     btn('CREATE PROFILE', async () => {
       if (!agree.checked) { msg.textContent = 'Please tick the box to continue.'; return; }
@@ -827,7 +849,7 @@ function renderSignup(box) {
       saveProfile({ token: r.data.token, pid: r.data.pid, name: r.data.name, friendCode: r.data.friendCode });
       notice = 'Welcome, ' + r.data.name + '!'; if (inviteCode) { addMode = 'code'; notice += ' Now add your friend below.'; }
       pushProgress(true); await syncMe(); renderFriends(true);
-    }, 'btn go'));
+    }, 'btn go')].filter(Boolean));   // append(null) would write the word "null" into the page
 }
 function openProfile() { renderProfile(); open('profile'); }
 function renderProfile() {
