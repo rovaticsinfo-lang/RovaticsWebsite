@@ -1,23 +1,21 @@
-# Rovatics Website — Robotics & Game Development
+# Rovatics Website — Robots, Apps, Software & Games
 
-This static site presents Rovatics as a development studio for robotics, games, and interactive experiences.
+Static website for Rovatics, a technology studio that builds robots and humanoids, apps, business software and games.
 
 ## Services
-- Robotics development and automation
+- Robotics and humanoids
+- Application development
+- Software development
 - Game design and development
-- Interactive experiences and simulations
-
-The website introduces these services and invites visitors to contact Rovatics with a project idea.
+- Support and maintenance
+- Consultation
 
 ## Files
-- `index.html` — Main positioning and service overview
-- `about.html` — Mission and project approach
-- `technology.html` — Robotics, game, and interactive development services
-- `contact.html` — Project enquiry form
-- `privacy.html` — Starter privacy notice
-- `styles.css` — Existing visual system
-- `script.js` — Navigation, year, and mailto contact form
-- `assets/rovatics-logo.png` — Existing logo
-
-## Before launch
-Replace the sample `info@rovatics.com` address, verify all claims against actual capabilities, and review legal/privacy copy for the business jurisdiction.
+- `index.html` — Home: hero, services, featured work, process
+- `services.html` — The five services in detail, process and FAQ (`technology.html` redirects here)
+- `robotics.html` — Robots and humanoids: what we build, full-stack capabilities, concept film, process, FAQ
+- `portfolio.html` — Filterable portfolio with project stories (statuses must be kept truthful)
+- `games.html` — Game Zone, plays the browser games listed in `games/games.json`
+- `about.html`, `contact.html`, `privacy.html`, `404.html`
+- `assets/work/` — optimized WebP images for the portfolio and game cards
+- `sitemap.xml`, `robots.txt`, `ads.txt`, `app-ads.txt`

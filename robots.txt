@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /tests/
+Disallow: /android/
+
+Sitemap: https://www.rovatics.com/sitemap.xml
