@@ -91,6 +91,14 @@ public class MainActivity extends AppCompatActivity {
 
         // The game's Android layer (android.js) calls into these. Only our own bundled pages ever load here.
         web.addJavascriptInterface(new AppBridge(), "RovaticsApp");
+        // Games that show ads include AdsBridge (src/ads); the others do not have the class, so nothing happens for them.
+        try { Class.forName("com.rovatics.arcade.AdsBridge").getMethod("install", android.app.Activity.class, WebView.class).invoke(null, this, web); }
+        catch (ClassNotFoundException e) { /* this game has no ads */ }
+        catch (Exception e) { android.util.Log.w("MainActivity", "ads bridge not installed", e); }
+        // Games that sell something include BillingBridge (src/ads); the others do not have the class.
+        try { Class.forName("com.rovatics.arcade.BillingBridge").getMethod("install", android.app.Activity.class, WebView.class).invoke(null, this, web); }
+        catch (ClassNotFoundException e) { /* nothing to buy in this game */ }
+        catch (Exception e) { android.util.Log.w("MainActivity", "billing bridge not installed", e); }
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))

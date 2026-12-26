@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="ob_emoji">
+        <item>👹</item>
+        <item>🏃</item>
+        <item>🎁</item>
+        <item>🏁</item>
+    </string-array>
+    <string-array name="ob_titles">
+        <item>Welcome, Hunter</item>
+        <item>Pick the right gate</item>
+        <item>Gift boxes and black boxes</item>
+        <item>Rank up with friends</item>
+    </string-array>
+    <string-array name="ob_bodies">
+        <item>Lead a crowd down the road, grow it through the gates and beat the Devil waiting at the end of every level.</item>
+        <item>Drag to steer. Pick the gate that grows your crowd, jump the hurdles, grab guns and bombs and smash the rivals in your way.</item>
+        <item>Jump for the gift boxes up in the air, but keep clear of the black boxes: they cost you people or points.</item>
+        <item>Climb the leaderboard, challenge friends and join leagues. Watch an ad if you want a free revive or double coins.</item>
+    </string-array>
+    <string-array name="about_headings">
+        <item>About this game</item>
+        <item>Features</item>
+        <item>How to play</item>
+        <item>Ads and your data</item>
+    </string-array>
+    <string-array name="about_bodies">
+        <item>Devil Chase: Crowd Run is a 3D crowd runner from Rovatics Game Zone. Every level is different and they get harder as you go, with more obstacles and more speed.</item>
+        <item>• Endless levels with four boss styles
+• Guns, bombs, gift boxes and black-box traps
+• Leaderboard, awards, friend challenges and leagues
+• Plays offline; online features need a free nickname, no e-mail</item>
+        <item>1. Drag to steer, tap JUMP to leap.
+2. Pick the better gate to grow your crowd.
+3. Collect weapons; throw bombs at rivals and bosses.
+4. Bring down the Devil.</item>
+        <item>The game shows an ad between levels now and then and lets you watch an ad for a free revive or double coins. Ads come from Google AdMob; you choose personalised or basic ads the first time and can change it from the pause menu. Ads never appear during a run.</item>
+    </string-array>
+</resources>

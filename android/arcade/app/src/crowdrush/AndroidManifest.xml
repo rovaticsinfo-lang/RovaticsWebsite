@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The leaderboard, friends and the ads need the internet; the game itself still plays offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Google's advertising id, used by AdMob. Declare it in the Play Console data safety form too. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+    <!-- Remove ads and coin packs (Google Play Billing; the library adds it too, stated here so it is easy to see) -->
+    <uses-permission android:name="com.android.vending.BILLING" />
+
+    <application>
+        <!-- AdMob app id (res/values/ads.xml). The value there is Google's TEST app id until the real one is pasted in. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />
+    </application>
+</manifest>

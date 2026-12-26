@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- REAL AdMob ids of Devil Chase: Crowd Run (publisher pub-4810525174453665). Used by RELEASE builds only (they replace the test ids in
+         src/crowdrush/res/values/ads.xml, which debug builds keep). The release build REFUSES to build until admob_app_id is the real app id.
+         Ad unit ids as given on 2026-12-26: first = interstitial, second = rewarded (confirm in AdMob > Apps > Ad units). -->
+    <string name="admob_app_id" translatable="false">PASTE-THE-ADMOB-APP-ID-HERE (ca-app-pub-4810525174453665~XXXXXXXXXX)</string>
+    <string name="admob_interstitial" translatable="false">ca-app-pub-4810525174453665/7051381971</string>
+    <string name="admob_rewarded" translatable="false">ca-app-pub-4810525174453665/3112136965</string>
+    <!-- Comma-separated ids of your own phones: they always get TEST ads even here (find it with: adb logcat -s Ads). Fill it in before testing a release build on your phone. -->
+    <string name="admob_test_devices" translatable="false"></string>
+</resources>

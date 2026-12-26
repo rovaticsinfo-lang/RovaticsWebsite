@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const SRC = path.join(ROOT, 'games');
+const SRC_DEFAULT = path.join(ROOT, 'games');
 const VENDOR = path.join(__dirname, 'web-overrides', 'vendor');
 
 const GAMES = {
@@ -30,8 +30,18 @@ const GAMES = {
   sceneblocks: { page: 'scene-blocks.html',    extra: [],                                      common: true },
   mindverse: { page: 'mindverse.html', common: true,
     extra: ['mindverse-engine.js', 'mindverse-levels.js', 'mindverse-levels-extra.js', 'mindverse-gfx.js', 'mindverse-props.js', 'mindverse-looks.js', 'mindverse-world.js', 'mindverse-audio.js', 'mindverse-splash.js', 'vendor/three.min.js'] },
+  crowdrush: { page: 'crowd-rush.html', common: true, src: process.env.CR_SRC || path.resolve(ROOT, '..', 'CrowdRush', 'games'),
+    extra: ['crowd-rush.js', 'cr-level.js', 'cr-world.js', 'cr-audio.js', 'cr-bend.js', 'cr-fx.js', 'cr-intro.js', 'cr-kits.js', 'cr-util.js', 'dh-social.js', 'dh-achievements.js', 'dh-ads.js', 'dh-age.js', 'dh-store.js',
+      'dh-config.js', 'devilhunters-legal.html', 'fonts/helvetiker_bold.typeface.json', 'models/soldier.glb', 'splash/title.png', 'splash/banner.png', 'splash/logo.jpg'],
+    dirs: ['lib/three-r170'] },
   parallax: { page: 'parallax.html', common: true,
     extra: ['parallax-engine.js', 'mindverse-gfx.js', 'parallax-avatar.js', 'parallax-env.js', 'parallax-env-b.js', 'parallax-world.js', 'mindverse-audio.js', 'mindverse-splash.js', 'vendor/three.min.js'] },
+  devilhunters: { page: 'devil-hunters.html', common: true, src: process.env.DH_SRC || path.resolve(ROOT, '..', 'CrowdRush', 'games'),
+    extra: ['devil-hunters.js', 'cr-audio.js', 'cr-bend.js', 'cr-fx.js', 'cr-intro.js', 'cr-util.js', 'dh-chars.js', 'dh-combat.js', 'dh-facade.js', 'dh-level.js',
+      'dh-props.js', 'dh-render.js', 'dh-runner.js', 'dh-street.js', 'dh-tex.js', 'rv-welcome.js', 'fonts/helvetiker_bold.typeface.json', 'models/soldier.glb',
+      'runner/runner.glb', 'runner/runner_lo.glb', 'runner/logo_a.png'],
+    // whole folders: the engine, and the road kit (models and textures)
+    dirs: ['lib/three-r170', 'street'] },
   cardclash: {
     page: 'cardclash.html', extra: ['cardclash-engine.js', 'cardclash-data.js', 'open-in-app.js', 'turn-config.js'], common: false,
     vendor: ['peerjs.min.js'],
@@ -58,8 +68,12 @@ const GAMES = {
   }
 };
 
+/* optional: `node sync-assets.js devilhunters` syncs one flavor and leaves the others untouched */
+const ONLY = process.argv[2];
 Object.keys(GAMES).forEach(function (flavor) {
+  if (ONLY && ONLY !== flavor) return;
   const g = GAMES[flavor];
+  const SRC = g.src || SRC_DEFAULT;
   const must = function (haystack, needle, what) {
     if (haystack.indexOf(needle) < 0) {
       console.error('\nSYNC FAILED: could not find ' + what + ' in ' + g.page);
@@ -72,6 +86,17 @@ Object.keys(GAMES).forEach(function (flavor) {
   fs.mkdirSync(dest, { recursive: true });
 
   g.extra.forEach(function (f) { fs.mkdirSync(path.dirname(path.join(dest, f)), { recursive: true }); fs.copyFileSync(path.join(SRC, f), path.join(dest, f)); console.log(flavor + ': copied   ' + f); });
+  const copyDir = function (rel) {
+    (function walk(r) {
+      fs.mkdirSync(path.join(dest, r), { recursive: true });
+      fs.readdirSync(path.join(SRC, r), { withFileTypes: true }).forEach(function (e) {
+        const q = r + '/' + e.name;
+        if (e.isDirectory()) walk(q); else { fs.copyFileSync(path.join(SRC, q), path.join(dest, q)); }
+      });
+    })(rel);
+    console.log(flavor + ': copied   ' + rel + '/ (folder)');
+  };
+  (g.dirs || []).forEach(copyDir);
   (g.vendor || []).forEach(function (f) { fs.copyFileSync(path.join(VENDOR, f), path.join(dest, f)); console.log(flavor + ': copied   ' + f); });
   fs.copyFileSync(path.join(VENDOR, 'logo.png'), path.join(dest, 'logo.png'));
 

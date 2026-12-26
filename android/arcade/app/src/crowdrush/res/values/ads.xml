@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google's public TEST ids: safe to run and click, they never pay. Before a release, replace all three with the real ones from
+         AdMob (publisher pub-4810525174453665): app id  ca-app-pub-4810525174453665~XXXXXXXXXX,  units  ca-app-pub-4810525174453665/XXXXXXXXXX -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_rewarded" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
+    <string name="admob_interstitial" translatable="false">ca-app-pub-3940256099942544/1033173712</string>
+    <!-- Comma-separated ids of your own phones. They always get test ads, so the real ids above are safe to use while developing. Find a phone's id in
+         logcat (adb logcat -s Ads) after the first ad request: "Use RequestConfiguration.Builder().setTestDeviceIds(Arrays.asList("XXXX"))". -->
+    <string name="admob_test_devices" translatable="false"></string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Devil Chase</string>
+    <string name="app_tagline">Lead the crowd. Beat the Devil.</string>
+    <string name="app_description">A fast 3D crowd runner. Pick the right gates to grow your crowd, grab weapons, dodge traps and black boxes, and beat the Devil at the end of every level. Compete on the leaderboard, with friends and in leagues. Free; shows ads between levels and optional rewarded ads.</string>
+    <string name="start_page">crowd-rush.html</string>
+    <string name="share_app_text">Try Devil Chase: Crowd Run, a 3D crowd runner from Rovatics Game Zone! https://www.rovatics.com/games.html</string>
+</resources>

@@ -1,0 +1,4 @@
+/* Devil Hunters: Crowd Rush in the Android app: the floating About button sits top-left under the pause button, away from the JUMP pad. */
+:root { --reserve: 0px; }
+body { padding-bottom: 0; }
+#appAbout { top: calc(env(safe-area-inset-top) + 64px); bottom: auto; left: 12px; width: 34px; height: 34px; font-size: .95rem; opacity: .8; }

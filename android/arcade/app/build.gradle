@@ -7,10 +7,17 @@ def hasKeystore = keystorePropertiesFile.exists()
 if (hasKeystore) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
+// Devil Chase: Crowd Run has its OWN production upload key (keystore.crowdrush.properties, also not in git), so that building another game never signs it with this key.
+def crowdrushKeystoreFile = rootProject.file("keystore.crowdrush.properties")
+def crowdrushKeystore = new Properties()
+def hasCrowdrushKeystore = crowdrushKeystoreFile.exists()
+if (hasCrowdrushKeystore) {
+    crowdrushKeystore.load(new FileInputStream(crowdrushKeystoreFile))
+}
 
 android {
     namespace 'com.rovatics.arcade'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         minSdk 24
@@ -28,7 +35,14 @@ android {
         beambots { dimension 'game'; applicationId 'com.rovatics.beambots'; manifestPlaceholders = [linkPath: '/games/beambots.html'] }
         sceneblocks { dimension 'game'; applicationId 'com.rovatics.sceneblocks'; manifestPlaceholders = [linkPath: '/games/scene-blocks.html'] }
         mindverse { dimension 'game'; applicationId 'com.rovatics.mindverse'; manifestPlaceholders = [linkPath: '/games/mindverse.html'] }
+        // Devil Chase: Crowd Run. Google Play requires new apps and updates to target Android 16 (API 36) since 31 Aug 2026; the other games stay on 35 for now.
+        crowdrush { dimension 'game'; applicationId 'com.rovatics.crowdrush'; manifestPlaceholders = [linkPath: '/games/crowd-rush.html']; targetSdk 36; versionCode 2; versionName '1.1.0' }
         parallax { dimension 'game'; applicationId 'com.rovatics.parallax'; manifestPlaceholders = [linkPath: '/games/parallax.html'] }
+    }
+
+    // Games that show Google ads share src/ads (AdsBridge.java). Add a flavor here AND give it an ads dependency below to turn ads on for it.
+    sourceSets {
+        crowdrush.java.srcDirs += 'src/ads/java'
     }
 
     signingConfigs {
@@ -40,6 +54,20 @@ android {
                 keyPassword keystoreProperties['keyPassword']
             }
         }
+        if (hasCrowdrushKeystore) {
+            crowdrushRelease {
+                storeFile file(crowdrushKeystore['storeFile'])
+                storePassword crowdrushKeystore['storePassword']
+                keyAlias crowdrushKeystore['keyAlias']
+                keyPassword crowdrushKeystore['keyPassword']
+            }
+        }
+    }
+
+    // Each game signs its release with its own key: Devil Chase with keystore.crowdrush.properties, the others with keystore.properties. (A buildType's key would win over a flavor's, so none is set there.)
+    productFlavors.configureEach { f ->
+        if (f.name == 'crowdrush') { if (hasCrowdrushKeystore) f.signingConfig = signingConfigs.crowdrushRelease }
+        else if (hasKeystore) f.signingConfig = signingConfigs.release
     }
 
     buildTypes {
@@ -47,9 +75,7 @@ android {
             minifyEnabled false
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            if (hasKeystore) {
-                signingConfig signingConfigs.release
-            }
+            // the signing key is chosen per game (below, in afterEvaluate), not here
         }
         debug {
             applicationIdSuffix ".debug"
@@ -78,4 +104,33 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.core:core-splashscreen:1.0.1'
     implementation 'androidx.viewpager2:viewpager2:1.1.0'
+    // Google AdMob: only in the games that show ads (their privacy text says so)
+    crowdrushImplementation 'com.google.android.gms:play-services-ads:23.6.0'
+    // Google's consent form for the EEA / UK (UMP), and Google Play Billing for Remove ads and coin packs
+    crowdrushImplementation 'com.google.android.ump:user-messaging-platform:3.1.0'
+    crowdrushImplementation 'com.android.billingclient:billing:8.0.0'
+}
+
+// A release of Devil Chase: Crowd Run must not go out with Google's TEST ad ids or without its own production upload key: test ids earn nothing, and a wrong key could not be updated later.
+// The real AdMob ids live ONLY in src/crowdrushRelease/res/values/ads.xml; debug builds keep Google's TEST ids (src/crowdrush/res/values/ads.xml), so a phone running a debug build can never show or click a live ad.
+// Override only for a trial build:  gradlew bundleCrowdrushRelease -PallowTestAds   (-PallowTestKey for the key)
+tasks.register('checkCrowdrushRelease') {
+    doLast {
+        def adsFile = file('src/crowdrushRelease/res/values/ads.xml')
+        if (!project.hasProperty('allowTestAds')) {
+            if (!adsFile.exists()) throw new GradleException('src/crowdrushRelease/res/values/ads.xml is missing (the real AdMob ids).')
+            def ads = adsFile.text
+            if (ads.contains('3940256099942544'))
+                throw new GradleException('src/crowdrushRelease/res/values/ads.xml has Google TEST ad ids. Paste the real AdMob ids (or build with -PallowTestAds for a trial).')
+            if (!(ads =~ /ca-app-pub-\d+~\d+/))
+                throw new GradleException('src/crowdrushRelease/res/values/ads.xml has no real AdMob APP id yet (it looks like ca-app-pub-4810525174453665~1234567890, with a ~). Paste it into admob_app_id.')
+            if ((ads =~ /ca-app-pub-\d+\/\d+/).count < 2)
+                throw new GradleException('src/crowdrushRelease/res/values/ads.xml needs the interstitial and the rewarded ad unit ids (they look like ca-app-pub-4810525174453665/1234567890, with a /).')
+        }
+        if (!project.hasProperty('allowTestKey') && (!hasCrowdrushKeystore || crowdrushKeystore['storeFile'].toString().toUpperCase().contains('TEST')))
+            throw new GradleException('keystore.crowdrush.properties is missing or points at a TEST key. Use the production upload key (or build with -PallowTestKey for a trial).')
+    }
+}
+afterEvaluate {
+    ['bundleCrowdrushRelease', 'assembleCrowdrushRelease'].each { n -> tasks.findByName(n)?.dependsOn('checkCrowdrushRelease') }
 }
