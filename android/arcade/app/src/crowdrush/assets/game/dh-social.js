@@ -251,7 +251,7 @@ function reportMenu(row, e) {
 /* ---- friends, challenges, profile ---- */
 /* a round badge with the first letter of a name, in a colour that comes from the name, so the same hunter always looks the same */
 const hue = s => { let x = 7; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) % 360; return x; };
-const avatar = (name, big) => h('span', { class: 'av' + (big ? ' big' : ''), style: 'background:hsl(' + hue(name) + ',55%,42%)', 'aria-hidden': 'true', text: String(name).slice(0, 1).toUpperCase() });
+const avatar = (name, big) => h('span', { class: 'fav' + (big ? ' big' : ''), style: 'background:hsl(' + hue(name) + ',55%,42%)', 'aria-hidden': 'true', text: String(name).slice(0, 1).toUpperCase() });
 const stat = p => 'LV ' + (p.maxLevel || 0) + ' · ' + fmt(p.hunterScore || 0) + ' pts';
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function copyText(text) {
