@@ -476,7 +476,8 @@ function showTip(text) {
   setTimeout(() => el.remove(), 1200);
 }
 function jumpNow() {
-  if (G.state !== 'play' || G.jump.t >= 0) return;
+  if (G.state !== 'play') return;
+  if (G.jump.t >= 0) { G.jumpBuf = performance.now(); return; }   // pressed in the air: jump again the moment we land (if that is soon)
   G.jumpH = JUMP_H; G.jumpDur = JUMP_DUR;
   G.jump.t = 0; Snd.sfx.jump(); haptic('tick');
 }
@@ -957,7 +958,10 @@ function updatePlay(dt) {
   /* jump arc */
   if (G.jump.t >= 0) {
     G.jump.t += dt * Math.max(0.6, G.speedMul);   // a jump covers the same ground at any speed
-    if (G.jump.t > G.jumpDur + 0.08) { G.jump.t = -1; P.jy = 0; Snd.sfx.land(); bits.emit(P.x, 0.1, P.z, '#e8e2d0', 8, 3, 0.5, 0.6, -1, 0.3, P.radius); }
+    if (G.jump.t > G.jumpDur + 0.08) {
+      G.jump.t = -1; P.jy = 0; Snd.sfx.land(); bits.emit(P.x, 0.1, P.z, '#e8e2d0', 8, 3, 0.5, 0.6, -1, 0.3, P.radius);
+      if (G.jumpBuf && performance.now() - G.jumpBuf < 260) { G.jumpBuf = 0; jumpNow(); }
+    }
     else { const u = clamp(G.jump.t / G.jumpDur, 0, 1); P.jy = G.jumpH * 4 * u * (1 - u); }
   } else P.jy = 0;
   /* jump pads fling the crowd high into a sky full of treasure; speed strips give a burst of speed */
@@ -976,7 +980,7 @@ function updatePlay(dt) {
   /* no guard rails: the crowd may be steered off the edge, and whoever steps off falls */
   const lim = EDGE + 1.4;
   G.targetX = clamp(G.targetX, -lim, lim);
-  P.x += (G.targetX - P.x) * (1 - Math.exp(-dt * 12));
+  P.x += (G.targetX - P.x) * (1 - Math.exp(-dt * 17));
   if (!G.tipEdge && G.lvl.n <= 3 && Math.abs(P.x) + P.radius * 0.7 > EDGE + 0.3 && B.state === 'idle') { G.tipEdge = true; showTip('⚠ NO GUARD RAILS!'); }
   if (!G.tipJump && lvl.n <= 5) {
     for (const h of lvl.hazards) { const d = P.z - h.z; if (d > 14 && d < 30) { G.tipJump = true; showTip('JUMP! ⤴ swipe up'); break; } }
@@ -1363,17 +1367,25 @@ function applyQuality() {
 
 /* ---------- input ---------- */
 /* One finger steers (drag sideways) and a quick swipe up jumps; the buttons work with other fingers at the same time. */
-let steerId = null, lastX = 0, startY = 0, startT = 0, swiped = false;
+/* The swipe-up is judged on the finger's RECENT movement (the last quarter second), not on how long it has been down:
+   players keep one finger on the screen to steer, and a jump must work however long they have been dragging. */
+let steerId = null, lastX = 0, swiped = false, swipeT = 0, trail = [];
 window.addEventListener('pointerdown', e => {
   Snd.init();
   if (G.state !== 'play' || steerId !== null || e.target.closest('button')) return;
-  steerId = e.pointerId; lastX = e.clientX; startY = e.clientY; startT = performance.now(); swiped = false;
+  steerId = e.pointerId; lastX = e.clientX; swiped = false; trail = [[e.timeStamp, e.clientY]];
 });
 window.addEventListener('pointermove', e => {
   if (e.pointerId !== steerId || G.state !== 'play') return;
+  const now = e.timeStamp;   // the moment the finger moved, so a slow frame cannot make a quick swipe look slow
   const dx = e.clientX - lastX; lastX = e.clientX;
   G.targetX += dx * (11 / Math.max(320, Math.min(window.innerWidth, 700)));
-  if (!swiped && startY - e.clientY > 48 && performance.now() - startT < 500) { swiped = true; jumpNow(); }
+  trail.push([now, e.clientY]); while (trail.length > 1 && now - trail[0][0] > 260) trail.shift();
+  if (swiped && now - swipeT > 300) swiped = false;   // ready for the next swipe while the finger stays down
+  if (!swiped) {
+    let low = e.clientY; for (const t of trail) if (t[1] > low) low = t[1];
+    if (low - e.clientY > 40) { swiped = true; swipeT = now; jumpNow(); trail = [[now, e.clientY]]; }
+  }
 });
 const endSteer = e => { if (e.pointerId === steerId) steerId = null; };
 window.addEventListener('pointerup', endSteer);
@@ -1520,6 +1532,7 @@ async function warmUp() {
     /* shaders only; never wait more than 3 s, a slow or odd phone must not be held on the loading screen */
     const job = renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
     await Promise.race([job, new Promise(r => setTimeout(r, 3000))]);
+    renderer.render(scene, camera);   // draw everything once: uploads every mesh and texture to the GPU now, not during the first run
   } catch (err) { console.warn('warm-up skipped', err); }
   for (const [o, v] of saved) o.visible = v;
 }
